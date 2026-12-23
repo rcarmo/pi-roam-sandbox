@@ -4,6 +4,7 @@ services:
     image: pi-roam-sandbox
     restart: unless-stopped
     init: true
+    shm_size: ${SHM_SIZE:-1gb}
     ports:
       - "${BIND_ADDRESS:-127.0.0.1}:${PORT:-8799}:8800"
     environment:

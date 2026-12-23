@@ -47,6 +47,7 @@ Then run `docker compose up -d` and open `https://192.168.1.10:8799/local-login`
 | `PORT` | `8799` | Port on the host |
 | `ALLOWED_HOSTS` | `localhost,127.0.0.1` | Host names and IPv4 addresses you open it with |
 | `FRAME_ANCESTORS` | empty | More origins that may show it in an iframe; `none` allows nobody |
+| `SHM_SIZE` | `1gb` | Limit of shared memory (`/dev/shm`), for browsers and databases |
 | `HOME_DIR` | `./home` | Persistent home folder |
 
 To use your own certificate, put `cert.pem` and `key.pem` in `tls/`, readable by UID 1000, and uncomment the mount in
