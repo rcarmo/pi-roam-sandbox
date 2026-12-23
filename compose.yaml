@@ -1,0 +1,16 @@
+services:
+  pi-roam:
+    build: .
+    image: pi-roam-sandbox
+    restart: unless-stopped
+    init: true
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${PORT:-8799}:8800"
+    environment:
+      ALLOWED_HOSTS: ${ALLOWED_HOSTS:-localhost,127.0.0.1}
+      FRAME_ANCESTORS: ${FRAME_ANCESTORS:-}
+    volumes:
+      - ${HOME_DIR:-./home}:/home/pi
+      # Your own certificate (cert.pem and key.pem, readable by UID 1000):
+      # - ./tls:/tls:ro
+    stop_grace_period: 30s

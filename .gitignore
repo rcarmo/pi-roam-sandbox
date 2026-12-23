@@ -1,0 +1,6 @@
+.env
+home/
+tls/
+backups/
+*.pem
+*.tar.gz
