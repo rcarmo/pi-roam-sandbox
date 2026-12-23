@@ -31,6 +31,11 @@ RUN export HOME=/tmp/build && mkdir -p $HOME \
  && rm -rf /tmp/build
 
 USER root
+# Chromium, with fonts. Its sandbox needs seccomp.json, which compose.yaml applies.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends chromium fonts-dejavu-core fonts-liberation fonts-noto-color-emoji \
+ && rm -rf /var/lib/apt/lists/*
+
 # Login shells reset PATH, so it is set for them too.
 COPY tools-path.sh /etc/profile.d/tools-path.sh
 COPY entrypoint.sh /entrypoint.sh

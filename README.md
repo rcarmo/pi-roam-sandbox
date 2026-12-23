@@ -27,6 +27,7 @@ Use `/local-login` the first time in each browser. After that, <https://localhos
 - Pi Roam, from its official installer
 - build-essential, git and the OpenSSH client
 - Homebrew, GitHub CLI (`gh`), Node.js, npm and Bun
+- Chromium, with its sandbox working, so agents can use a browser without `--no-sandbox`
 - passwordless `sudo` for the `pi` user, so agents can install packages
 
 ## Open it on your LAN
@@ -121,6 +122,11 @@ one-time owner link and follows it. Pi Roam itself is not modified.
 Pi Roam builds its page at each start. On one arm64 board (CIX P1), esbuild sometimes crashes during that build and the
 page answers 503. The container then ends after a minute, and Docker starts it again. If the page loads but says it
 "couldn't load its frame", run `docker compose restart`.
+
+Chromium's sandbox needs user namespaces, which Docker's default seccomp filter blocks. [`seccomp.json`](seccomp.json) is
+that filter ([Moby](https://github.com/moby/moby) 26.1.5, Apache-2.0) with `clone` and `unshare` allowed. This exposes a
+little more of the kernel to the container, but needs no extra capabilities. With plain `docker run`, pass
+`--security-opt seccomp=seccomp.json`.
 
 The container is not privileged and does not get the Docker socket. It does have ordinary network access, including to
 your LAN. A container is a useful boundary, not a perfect one.

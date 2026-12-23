@@ -4,6 +4,9 @@ services:
     image: pi-roam-sandbox
     restart: unless-stopped
     init: true
+    # Docker's default filter, plus the user namespaces Chromium's sandbox needs.
+    security_opt:
+      - seccomp=./seccomp.json
     shm_size: ${SHM_SIZE:-1gb}
     ports:
       - "${BIND_ADDRESS:-127.0.0.1}:${PORT:-8799}:8800"

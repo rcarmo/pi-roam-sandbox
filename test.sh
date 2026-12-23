@@ -16,3 +16,5 @@ docker compose exec -T pi-roam bash -lc '
   for tool in pi-roam brew gh bun node npm git gcc make ssh; do command -v $tool >/dev/null || { echo "missing: $tool"; exit 1; }; done
   touch ~/.write-test && rm ~/.write-test'
 echo 'ok    tools, sudo and home'
+page=$(docker compose exec -T pi-roam timeout 60 chromium --headless --disable-gpu --dump-dom 'data:text/html,<p>rendered</p>' 2>/dev/null || true)
+check 'chromium with its sandbox' "$(grep -o '<p>rendered</p>' <<<"$page" || true)" '<p>rendered</p>'
