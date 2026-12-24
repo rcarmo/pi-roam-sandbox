@@ -17,7 +17,8 @@ services:
     command: ["dockerd", "--host=unix:///run/user/1000/docker.sock"]
     security_opt:
       - seccomp=unconfined
-      - apparmor=unconfined
+      # Ubuntu 23.10 and later need DOCKER_APPARMOR=pi-roam-docker (see the README).
+      - apparmor=${DOCKER_APPARMOR:-unconfined}
       - systempaths=unconfined
     devices:
       - /dev/net/tun

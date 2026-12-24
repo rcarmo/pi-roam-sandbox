@@ -19,7 +19,9 @@ jobs:
       - run: ./test.sh
       - name: With Docker for the agents
         run: |
-          echo COMPOSE_FILE=compose.yaml:compose.docker.yaml >> .env
+          sudo cp pi-roam-docker.apparmor /etc/apparmor.d/pi-roam-docker
+          sudo apparmor_parser -r /etc/apparmor.d/pi-roam-docker
+          printf '%s\n' COMPOSE_FILE=compose.yaml:compose.docker.yaml DOCKER_APPARMOR=pi-roam-docker >> .env
           docker compose up -d
           ./test.sh
       - if: failure()

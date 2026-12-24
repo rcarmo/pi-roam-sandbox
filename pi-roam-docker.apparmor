@@ -1,0 +1,8 @@
+# Lets the optional Docker daemon (compose.docker.yaml) make user namespaces on Ubuntu 23.10 and later, which otherwise
+# refuses them to unconfined programs. See the README.
+abi <abi/4.0>,
+include <tunables/global>
+
+profile pi-roam-docker flags=(unconfined) {
+  userns,
+}

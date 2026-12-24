@@ -70,7 +70,15 @@ Off by default. To let agents build and run containers, add this to `.env`, then
 COMPOSE_FILE=compose.yaml:compose.docker.yaml
 ```
 
-They get a rootless daemon of their own in a second container, never the host's Docker.
+Ubuntu 23.10 and later refuses rootless containers without an AppArmor profile. Install the one here first, and add
+`DOCKER_APPARMOR=pi-roam-docker` to `.env` too:
+
+```sh
+sudo cp pi-roam-docker.apparmor /etc/apparmor.d/pi-roam-docker
+sudo apparmor_parser -r /etc/apparmor.d/pi-roam-docker
+```
+
+The agents get a rootless daemon of their own in a second container, never the host's Docker.
 
 - Ports they publish are at `http://docker:PORT` from Pi Roam, not `localhost`.
 - They can bind-mount only files under `/home/pi`.
