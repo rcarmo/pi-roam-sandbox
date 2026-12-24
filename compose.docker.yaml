@@ -1,0 +1,37 @@
+# Optional: Docker for the agents. Turn it on in .env with COMPOSE_FILE=compose.yaml:compose.docker.yaml
+#
+# A rootless daemon of their own, never the host's. It is not privileged, but its filters are relaxed, as making
+# containers needs mounts and namespaces. Do not mount the host's docker.sock instead: that gives agents root on it.
+services:
+  pi-roam:
+    environment:
+      DOCKER_HOST: unix:///run/docker-rootless/docker.sock
+    volumes:
+      - docker-run:/run/docker-rootless
+
+  docker:
+    image: docker:29-dind-rootless
+    restart: unless-stopped
+    init: true
+    # Only the socket: no TCP port. From pi-roam, ports its containers publish are at the host name `docker`.
+    command: ["dockerd", "--host=unix:///run/user/1000/docker.sock"]
+    security_opt:
+      - seccomp=unconfined
+      - apparmor=unconfined
+      - systempaths=unconfined
+    devices:
+      - /dev/net/tun
+    volumes:
+      - docker-run:/run/user/1000
+      - docker-data:/home/rootless/.local/share/docker
+      # Same path as in pi-roam, so `docker run -v "$PWD:/work"` works there.
+      - ${HOME_DIR:-./home}:/home/pi
+    stop_grace_period: 30s
+
+volumes:
+  docker-data:
+  docker-run:
+    driver_opts:
+      type: tmpfs
+      device: tmpfs
+      o: uid=1000,gid=1000,mode=0700

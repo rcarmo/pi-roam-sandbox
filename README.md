@@ -62,6 +62,24 @@ To use your own certificate, put `cert.pem` and `key.pem` in `tls/`, readable by
 Packages from `apt-get` or `brew` are lost when the container is recreated. Add the ones you always want to the
 `Dockerfile`.
 
+## Docker for the agents
+
+Off by default. To let agents build and run containers, add this to `.env`, then run `docker compose up -d`:
+
+```sh
+COMPOSE_FILE=compose.yaml:compose.docker.yaml
+```
+
+They get a rootless daemon of their own in a second container, never the host's Docker.
+
+- Ports they publish are at `http://docker:PORT` from Pi Roam, not `localhost`.
+- They can bind-mount only files under `/home/pi`.
+- `docker run --privileged` and CPU or memory limits do not work.
+- Images and volumes are kept in the `docker-data` volume. `docker compose down -v` deletes them.
+
+The daemon's container runs without Docker's usual seccomp and AppArmor filters, so more of the host's kernel is exposed.
+Turn it on only if you need it.
+
 ## Use GitHub from the container
 
 ```sh

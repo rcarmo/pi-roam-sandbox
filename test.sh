@@ -18,3 +18,17 @@ docker compose exec -T pi-roam bash -lc '
 echo 'ok    tools, sudo and home'
 page=$(docker compose exec -T pi-roam timeout 60 chromium --headless --disable-gpu --dump-dom 'data:text/html,<p>rendered</p>' 2>/dev/null || true)
 check 'chromium with its sandbox' "$(grep -o '<p>rendered</p>' <<<"$page" || true)" '<p>rendered</p>'
+
+if docker compose config --services | grep -qx docker; then
+  docker compose exec -T pi-roam bash -lc '
+    set -e
+    for _ in $(seq 30); do docker info >/dev/null 2>&1 && break; sleep 2; done
+    docker info --format "{{.SecurityOptions}}" | grep -q rootless
+    dir=$(mktemp -d ~/.docker-test.XXXX); trap "rm -rf $dir" EXIT; cd "$dir"
+    printf "FROM alpine\nRUN echo built > /msg\n" > Dockerfile
+    docker build -q -t sandbox-test . >/dev/null
+    docker run --rm -v "$dir:/w" sandbox-test cp /msg /w/out
+    [ "$(cat out)" = built ]
+    docker rmi sandbox-test >/dev/null'
+  echo 'ok    docker: rootless, build, run and bind mount'
+fi
