@@ -1,0 +1,15 @@
+{
+	admin off
+	auto_https disable_redirects
+}
+
+https://{$CADDY_HOST} {
+	# Only devices issued a certificate by this dedicated operator CA may enter.
+	tls internal {
+		client_auth {
+			mode require_and_verify
+			trust_pool file /etc/caddy/client-ca.pem
+		}
+	}
+	reverse_proxy unix//run/pi-caddy/http.sock
+}

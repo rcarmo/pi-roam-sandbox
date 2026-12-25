@@ -1,0 +1,1 @@
+{ "plugins": { "sources": ["/opt/sandbox-plugins"], "required": ["rcarmo.sandbox"] } }

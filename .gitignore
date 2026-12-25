@@ -4,3 +4,7 @@ tls/
 backups/
 *.pem
 *.tar.gz
+seed/
+*.p12
+*.key
+node_modules/

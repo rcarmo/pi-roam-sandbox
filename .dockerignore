@@ -3,3 +3,9 @@
 !entrypoint.sh
 !gateway.mjs
 !tools-path.sh
+!sandbox-policy.json
+!sandbox/plugin.json
+!sandbox/plugin.ts
+!sandbox/server.ts
+!sandbox/README.md
+!healthcheck.sh

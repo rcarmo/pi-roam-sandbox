@@ -17,6 +17,12 @@ jobs:
       - uses: actions/checkout@v4
       - run: docker compose up -d --build
       - run: ./test.sh
+      - name: First visit, reload and sign-out in sandboxed Chromium
+        run: |
+          docker compose cp test-browser.cjs pi-roam:/tmp/test-browser.cjs
+          docker compose exec -T pi-roam npm install --prefix /tmp --ignore-scripts --no-audit playwright@1.66.1
+          docker compose exec -T pi-roam node /tmp/test-browser.cjs
+      - run: ./test-caddy.sh
       - name: With Docker for the agents
         run: |
           sudo cp pi-roam-docker.apparmor /etc/apparmor.d/pi-roam-docker
