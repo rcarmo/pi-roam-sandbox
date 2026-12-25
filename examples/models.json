@@ -1,0 +1,10 @@
+{
+  "providers": {
+    "lab-model": {
+      "baseUrl": "http://ollama:11434/v1",
+      "api": "openai-completions",
+      "apiKey": "local-placeholder",
+      "models": [{ "id": "qwen2.5-coder:7b" }]
+    }
+  }
+}

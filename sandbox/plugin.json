@@ -1,0 +1,8 @@
+{
+  "name": "rcarmo.sandbox",
+  "version": "0.1.0",
+  "title": "Sandbox gateway",
+  "description": "Sign the sandbox operator in through its local gateway.",
+  "icon": "computer",
+  "requires": ["pi.sign-in"]
+}

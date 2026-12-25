@@ -1,0 +1,13 @@
+# Optional, first boot only. Copy examples/ to seed/ and edit it before starting.
+services:
+  pi-roam:
+    environment:
+      START_APP: ${START_APP:-coding}
+      SEED_CONFIG: '1'
+    volumes:
+      - type: bind
+        source: ${SEED_DIR:-./seed}
+        target: /seed
+        read_only: true
+        bind:
+          create_host_path: false

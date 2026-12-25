@@ -8,8 +8,12 @@ code() { curl -ksS -o /dev/null -w '%{http_code}' "$@" || true; }
 for _ in $(seq 120); do [ "$(code "$url/" 2>/dev/null)" = 200 ] && break; sleep 2; done
 check 'page' "$(code "$url/")" 200
 check 'unknown host refused' "$(code -H 'Host: untrusted.example' "$url/")" 403
+check 'no browser token' "$(code "$url/_pi-roam/signed-in")" 401
+check 'wrong origin refused' "$(code -H 'Origin: https://untrusted.example' -X POST "$url/_pi-roam/sign-in/sandbox/")" 403
+check 'unmarked loopback refused' "$(docker compose exec -T pi-roam curl -sS -o /dev/null -w '%{http_code}' \
+  -H 'X-Forwarded-Host: localhost' http://127.0.0.1:8799/_pi-roam/sign-in/sandbox/)" 403
 login=$(curl -ksS -o /dev/null -w '%{http_code} %{redirect_url}' "$url/local-login")
-check 'passwordless sign-in' "${login%%#*}" "302 $url/_pi-roam/sign-in/owner/"
+check 'sandbox sign-in' "${login%%#*}" "302 $url/_pi-roam/sign-in/sandbox/"
 docker compose exec -T pi-roam bash -lc '
   set -e
   [ "$(sudo -n whoami)" = root ]

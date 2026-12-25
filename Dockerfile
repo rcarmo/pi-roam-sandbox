@@ -43,7 +43,11 @@ COPY --from=docker:29-cli /usr/local/libexec/docker/cli-plugins /usr/local/libex
 # Login shells reset PATH, so it is set for them too.
 COPY tools-path.sh /etc/profile.d/tools-path.sh
 COPY entrypoint.sh /entrypoint.sh
+COPY healthcheck.sh /healthcheck.sh
 COPY gateway.mjs /gateway.mjs
+COPY sandbox-policy.json /etc/pi/pi.d/sandbox.json
+COPY sandbox/ /opt/sandbox-plugins/sandbox/
+RUN install -d -o pi -g pi -m 700 /run/pi-sandbox /run/pi-caddy
 RUN chmod 755 /entrypoint.sh && chmod 644 /etc/profile.d/tools-path.sh /gateway.mjs
 
 USER pi
@@ -56,5 +60,5 @@ ENV HOME=/home/pi \
 WORKDIR /home/pi
 EXPOSE 8800
 HEALTHCHECK --interval=30s --timeout=10s --start-period=120s --retries=5 \
-  CMD curl -fksS -o /dev/null https://localhost:8800/
+  CMD /healthcheck.sh
 ENTRYPOINT ["/entrypoint.sh"]

@@ -1,0 +1,34 @@
+# Opt in with COMPOSE_FILE=compose.yaml:compose.caddy.yaml. Requires Compose 2.24.4+.
+services:
+  pi-roam:
+    ports: !override []
+    environment:
+      CADDY_ORIGIN: https://${CADDY_HOST:-localhost}:${PORT:-8799}
+      START_APP: ${START_APP:-coding}
+    volumes:
+      - caddy-socket:/run/pi-caddy
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    depends_on:
+      pi-roam:
+        condition: service_healthy
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${PORT:-8799}:443"
+    environment:
+      CADDY_HOST: ${CADDY_HOST:-localhost}
+    volumes:
+      - caddy-socket:/run/pi-caddy:ro
+      - caddy-data:/data
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - type: bind
+        source: ${CLIENT_CA:-./tls/client-ca.pem}
+        target: /etc/caddy/client-ca.pem
+        read_only: true
+        bind:
+          create_host_path: false
+
+volumes:
+  caddy-socket:
+  caddy-data:

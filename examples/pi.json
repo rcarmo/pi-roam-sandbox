@@ -1,0 +1,17 @@
+{
+  "kinds": {
+    "pi.sessions.defaults": {
+      "value": {
+        "model": {
+          "provider": { "thing": "pi.providers.compatible:lab-model" },
+          "model": "qwen2.5-coder:7b",
+          "thinking": "off"
+        },
+        "location": {
+          "kind": "scratch",
+          "machine": { "thing": "pi.environments.this-device" }
+        }
+      }
+    }
+  }
+}
