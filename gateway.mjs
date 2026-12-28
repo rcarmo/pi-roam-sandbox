@@ -3,11 +3,13 @@ import { readFileSync, rmSync } from 'node:fs';
 import http from 'node:http';
 import https from 'node:https';
 
-const LOCAL = 'localhost:8799';
+import { nativeHosts, permitted, upstreamHeaders } from './gateway-config.mjs';
+
+const native = nativeHosts(process.env);
 const allowed = new Set((process.env.ALLOWED_HOSTS || 'localhost,127.0.0.1').split(',').map((host) => host.trim()));
 const caddy = process.env.CADDY_ORIGIN;
-const proof = readFileSync('/run/pi-sandbox/proof', 'utf8');
-if (!/^[a-f0-9]{64}$/.test(proof)) throw Error('Missing relay proof');
+const proof = native.length ? undefined : readFileSync('/run/pi-sandbox/proof', 'utf8');
+if (!native.length && !/^[a-f0-9]{64}$/.test(proof)) throw Error('Missing relay proof');
 const extraFramers = (process.env.FRAME_ANCESTORS || (caddy ? 'none' : '')).trim();
 
 /**
@@ -23,25 +25,8 @@ function framers(host) {
   return [...own, extraFramers].join(' ').trim();
 }
 
-/** Guards against DNS rebinding: only the configured host names are served. */
-function permitted(req) {
-  const host = req.headers.host;
-  if (!host || !/^(?:[a-z0-9.-]+|\[[a-f0-9:]+\])(?::[0-9]{1,5})?$/.test(host)) return false;
-  try {
-    const url = new URL(`https://${host}`);
-    if (url.host !== host) return false;
-    return caddy ? url.origin === caddy : allowed.has(url.hostname);
-  } catch { return false; }
-}
-
-/** Never take a relay identity from the client. Keep Origin and Referer intact. */
 function upstreamOptions(req) {
-  const headers = { ...req.headers, host: LOCAL };
-  for (const name of Object.keys(headers)) {
-    if (name === 'forwarded' || name.startsWith('x-forwarded-') || name.startsWith('x-pi-radius-')) delete headers[name];
-  }
-  headers['x-forwarded-host'] = req.headers.host;
-  headers['x-sandbox-proof'] = proof;
+  const headers = upstreamHeaders(req.headers, proof);
   return { hostname: '127.0.0.1', port: 8799, path: req.url, method: req.method, headers };
 }
 
@@ -49,7 +34,7 @@ function downstreamHeaders(req, response) {
   const headers = { ...response.headers };
   const { host } = req.headers;
   let csp = headers['content-security-policy'];
-  if (typeof csp === 'string') {
+  if (!native.length && typeof csp === 'string') {
     // X-Frame-Options cannot name an origin, so frame-ancestors alone speaks when there are framers.
     const allowedFramers = framers(host);
     if (allowedFramers && /frame-ancestors [^;]+/.test(csp)) {
@@ -63,7 +48,11 @@ function downstreamHeaders(req, response) {
 }
 
 function handle(req, res) {
-  if (!permitted(req)) { res.writeHead(403).end('Host not allowed.'); return; }
+  if (!permitted(req, native, caddy, allowed)) { res.writeHead(403).end('Host not allowed.'); return; }
+  if (native.length && req.method === 'GET' && ['/local-login', '/signed-out'].includes(req.url)) {
+    res.writeHead(302, { Location: '/', 'Cache-Control': 'no-store' }).end();
+    return;
+  }
   if (req.method === 'GET' && req.url === '/local-login') {
     res.writeHead(302, { Location: '/_pi-roam/sign-in/sandbox/', 'Cache-Control': 'no-store' }).end();
     return;
@@ -93,7 +82,7 @@ const server = caddy ? http.createServer(handle) : https.createServer({
 
 server.on('upgrade', (req, socket, head) => {
   socket.on('error', () => socket.destroy());
-  if (!permitted(req)) { socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n'); return; }
+  if (!permitted(req, native, caddy, allowed)) { socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n'); return; }
   const upstream = http.request(upstreamOptions(req));
   upstream.on('upgrade', (response, peer, peerHead) => {
     const lines = [`HTTP/1.1 ${response.statusCode} ${response.statusMessage}`];

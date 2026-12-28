@@ -8,6 +8,14 @@ import { sandboxPlugin } from './plugin.ts';
 // Chord asks the relay only about forwarded loopback requests. The gateway replaces
 // both headers and supplies a fresh, container-local proof on HTTP and upgrades.
 export default defineFacet((_host, self) => {
+  if (process.env.SIGN_IN_MODE === 'native') {
+    // Register the exact authorities not handled by Pi's --public-host.
+    // No relay, owner identity or page script in this mode.
+    const hosts = process.env.SANDBOX_NATIVE_HOSTS;
+    if (hosts) self.contribute(Http, { hosts: hosts.split(',') });
+    return;
+  }
+  if ((process.env.SIGN_IN_MODE ?? 'relay') !== 'relay') throw Error('Invalid SIGN_IN_MODE');
   const secret = readFileSync('/run/pi-sandbox/proof');
   if (secret.length !== 64) throw new Error('Invalid gateway proof');
   const relay = sandboxPlugin.name;

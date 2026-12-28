@@ -44,7 +44,7 @@ COPY --from=docker:29-cli /usr/local/libexec/docker/cli-plugins /usr/local/libex
 COPY tools-path.sh /etc/profile.d/tools-path.sh
 COPY entrypoint.sh /entrypoint.sh
 COPY healthcheck.sh /healthcheck.sh
-COPY gateway.mjs /gateway.mjs
+COPY gateway.mjs gateway-config.mjs /
 COPY sandbox-policy.json /etc/pi/pi.d/sandbox.json
 COPY sandbox/ /opt/sandbox-plugins/sandbox/
 RUN install -d -o pi -g pi -m 700 /run/pi-sandbox /run/pi-caddy

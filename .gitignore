@@ -1,5 +1,6 @@
 .env
 home/
+native-home/
 tls/
 backups/
 *.pem
