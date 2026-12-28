@@ -2,6 +2,7 @@
 !Dockerfile
 !entrypoint.sh
 !gateway.mjs
+!gateway-config.mjs
 !tools-path.sh
 !sandbox-policy.json
 !sandbox/plugin.json

@@ -24,6 +24,40 @@ sandbox owner. On an empty Pi, Home offers a model provider. No Radius account i
 Returning browsers reuse their sign-in. After signing out, choose **Open Pi Roam** to sign in again.
 The old `/local-login` bookmark still works. Use it once if upgrading from an owner-link sign-in.
 
+## Use Pi Roam’s own sign-in
+
+To require a Pi sign-in instead of granting the sandbox owner to every admitted browser, use a fresh home and set
+these values in `.env` before starting the container:
+
+```sh
+SIGN_IN_MODE=native
+ALLOWED_HOSTS=pi.example.test,pi.lan
+PORT=8799
+HOME_DIR=./native-home
+```
+
+Use non-loopback DNS names or IPv4 addresses for this host. Point the names at the listening address and use a
+certificate your browser trusts for them. The default bind address stays `127.0.0.1`. To reach it from another
+machine, set `BIND_ADDRESS` to the appropriate LAN address. Keep the backend private.
+
+1. Run `docker compose up -d --build`. Open `https://pi.example.test:8799/` using your actual name.
+2. In a private terminal, run `docker compose exec pi-roam pi-roam login --link` to request a one-time owner link
+   (older builds: `docker compose exec pi-roam pi-roam start`). Use the registered HTTPS origin, not a localhost
+   URL. If only a loopback link is printed, replace just its origin with your trusted HTTPS origin. Never share or log
+   the link. Retain console access for recovery.
+3. Optionally install a trusted Local sign-in provider separately with `pi-roam plugin install <git-url>` inside
+   the container. Follow its enrollment instructions from the direct HTTPS address. It is not bundled here.
+
+Native mode accepts only the configured names **with the published port** (omit `:443` for standard HTTPS).
+Pi’s `--public-host` registers the first authority on supported builds, and the sandbox plugin registers the rest
+with Pi’s HTTP registry. The gateway preserves Host, Origin and Referer on HTTP and WebSocket requests. It strips
+forwarding and relay headers and never sends an owner proof. `/local-login` and `/signed-out` return to `/`;
+`START_APP` and `FRAME_ANCESTORS` overrides are relay-only. With the Caddy overlay use a non-loopback `CADDY_HOST`
+instead of `ALLOWED_HOSTS`: Caddy still requires a client certificate, then Pi requires a separate sign-in.
+
+Changing modes does not revoke previous sessions. Use separate homes or explicitly end unwanted sessions before
+reusing one. Switching back to `relay` restores automatic owner access.
+
 ## Start with a model
 
 To go straight to Coding on a **new** Pi, prepare the files before the first `docker compose up`:
@@ -52,13 +86,13 @@ For an existing home, configure the provider and Session defaults in Pi or edit 
 
 ## Authenticate devices with Caddy
 
-Caddy is optional. With Caddy, **`/` opens Coding directly**, even without a seed. Explicit app and workspace links
+Caddy is optional. In default relay mode with Caddy, **`/` opens Coding directly**, even without a seed. Explicit app and workspace links
 still work. Set `START_APP=home` if you prefer the launcher. Without a model, the first Send preserves the draft and
 asks you to configure a provider.
 
 This profile requires Docker Compose 2.24.4 or newer. It authenticates **every** request,
 including `/local-login` and WebSocket upgrades, with a client certificate (mutual TLS). You can use your existing
-device PKI. Every certificate accepted by the configured client CA gets the same owner access. Use a dedicated CA.
+device PKI. In relay mode, every accepted client certificate gets the same owner access. Use a dedicated CA.
 
 1. Put the **public** client CA certificate in `tls/client-ca.pem`. Keep its signing key outside the sandbox.
    Install a client certificate and its private key in each authorised browser or device.
@@ -83,7 +117,7 @@ docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt ./tls/caddy-r
    Pi does not ask for a second login. Verify that a browser without a certificate cannot open the site.
 
 For both features, set `COMPOSE_FILE=compose.yaml:compose.seed.yaml:compose.caddy.yaml`. Append `:compose.docker.yaml`
-if the agents also need Docker. Use one `COMPOSE_FILE` setting. Removing the Caddy overlay restores **open mode**;
+if the agents also need Docker. Use one `COMPOSE_FILE` setting. With the default relay, removing the Caddy overlay restores **open mode**;
 reset `BIND_ADDRESS` to `127.0.0.1` before doing that.
 
 Only Caddy publishes a port. The gateway listens on a Unix socket shared with Caddy, with no TCP listener on 8800.
@@ -121,6 +155,7 @@ Then run `docker compose up -d` and open `https://192.168.1.10:8799/`. The certi
 | --- | --- | --- |
 | `BIND_ADDRESS` | `127.0.0.1` | Address to listen on |
 | `PORT` | `8799` | Port on the host |
+| `SIGN_IN_MODE` | `relay` | Automatic sandbox owner (`relay`) or Pi’s own sign-in (`native`) |
 | `ALLOWED_HOSTS` | `localhost,127.0.0.1` | Host names and IPv4 addresses you open it with |
 | `FRAME_ANCESTORS` | empty | More origins that may show it in an iframe; `none` allows nobody |
 | `SHM_SIZE` | `1gb` | Limit of shared memory (`/dev/shm`), for browsers and databases |
@@ -217,7 +252,7 @@ flowchart LR
 ```
 
 The diagram shows open mode. With Caddy, the browser connects to Caddy over HTTPS and Caddy reaches the gateway
-through its private socket. Pi Roam listens on loopback in both modes. The gateway checks the host and marks each
+through its private socket. Pi Roam listens on loopback in both modes. In relay mode the gateway checks the host and marks each
 forwarded request with a fresh per-start proof. The required `rcarmo.sandbox` server plugin verifies the mark and
 supplies the external origin and owner identity through Pi's relay APIs. Pi checks the browser's real Origin and
 issues its own revocable sign-in. The gateway no longer asks the CLI for an owner link. Pi Roam itself is unmodified.
@@ -235,6 +270,10 @@ The container is not privileged and does not get the Docker socket. It does have
 your LAN. A container is a useful boundary, not a perfect one.
 
 ## Test
+
+Run `node --test gateway.test.mjs` for gateway policy tests. After building the image, `./test-native.sh` starts
+an isolated Pi without networking or a persistent home and checks HTTPS and WebSocket admission with certificate
+verification. It removes its container on exit.
 
 With the container running, `./test.sh` checks the page, sign-in, host check and tools. Pass the address if you changed it.
 Use it in open mode. `./test-caddy.sh` starts a disposable seeded instance on port 19827 and checks certificate

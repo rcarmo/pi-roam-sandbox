@@ -26,8 +26,11 @@ if [ -z "${CADDY_ORIGIN:-}" ] && ! [[ $ALLOWED_HOSTS =~ $hostsPattern ]]; then
   exit 1
 fi
 [[ ${START_APP:-home} =~ ^(home|coding)$ ]] || { echo "Invalid START_APP" >&2; exit 1; }
+if [ -n "${CADDY_ORIGIN:-}" ]; then export CADDY_ORIGIN=${CADDY_ORIGIN%:443}; fi
+node=/opt/pi/.local/share/pi/install/current/node/bin/node
+# Validate before either listener starts. Derive this even if the caller supplied it.
+nativeHosts=$("$node" /gateway-config.mjs)
 if [ -n "${CADDY_ORIGIN:-}" ]; then
-  export CADDY_ORIGIN=${CADDY_ORIGIN%:443}
   [ -w /run/pi-caddy ] || sudo chown pi:pi /run/pi-caddy
   [[ $CADDY_ORIGIN =~ ^https://[a-z0-9.-]+(:[0-9]{1,5})?$ ]] || { echo "Invalid CADDY_ORIGIN" >&2; exit 1; }
 elif [ -r /tls/cert.pem ] && [ -r /tls/key.pem ]; then
@@ -54,10 +57,23 @@ else
   fi
 fi
 
-(umask 077; openssl rand -hex 32 | tr -d "\n" > /run/pi-sandbox/proof)
-pi-roam server --port 8799 > >(sed -u -E 's@/_pi-roam/sign-in/owner/#[^[:space:]]+@/_pi-roam/sign-in/owner/#[redacted]@g') 2>&1 &
+args=()
+if [ "${SIGN_IN_MODE-relay}" = native ]; then
+  [ -n "$nativeHosts" ] || { echo 'Missing native authorities' >&2; exit 1; }
+  # Older images lack --public-host. Their Http registry accepts the same list.
+  export SANDBOX_NATIVE_HOSTS=$nativeHosts
+  if [[ $(pi-roam --help 2>&1) == *--public-host* ]]; then
+    first=${nativeHosts%%,*}
+    args+=(--public-host "$first")
+    SANDBOX_NATIVE_HOSTS=${nativeHosts#"$first"}
+    SANDBOX_NATIVE_HOSTS=${SANDBOX_NATIVE_HOSTS#,}
+  fi
+else
+  (umask 077; openssl rand -hex 32 | tr -d "\n" > /run/pi-sandbox/proof)
+fi
+pi-roam server --port 8799 "${args[@]}" > >(sed -u -E 's@/_pi-roam/sign-in/owner/#[^[:space:]]+@/_pi-roam/sign-in/owner/#[redacted]@g') 2>&1 &
 server=$!
-/opt/pi/.local/share/pi/install/current/node/bin/node /gateway.mjs &
+"$node" /gateway.mjs &
 gateway=$!
 stop() { kill "$server" "$gateway" 2>/dev/null || true; }
 trap stop INT TERM
