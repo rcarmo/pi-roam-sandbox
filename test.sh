@@ -17,7 +17,7 @@ check 'sandbox sign-in' "${login%%#*}" "302 $url/_pi-roam/sign-in/sandbox/"
 docker compose exec -T pi-roam bash -lc '
   set -e
   [ "$(sudo -n whoami)" = root ]
-  for tool in pi-roam brew gh bun node npm git gcc make ssh; do command -v $tool >/dev/null || { echo "missing: $tool"; exit 1; }; done
+  for tool in pi-roam brew gh bun node npm git gcc make rg ssh; do command -v $tool >/dev/null || { echo "missing: $tool"; exit 1; }; done
   touch ~/.write-test && rm ~/.write-test'
 echo 'ok    tools, sudo and home'
 page=$(docker compose exec -T pi-roam timeout 60 chromium --headless --disable-gpu --dump-dom 'data:text/html,<p>rendered</p>' 2>/dev/null || true)

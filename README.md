@@ -134,7 +134,7 @@ key is compromised and you have no per-device revocation policy. Use separate ho
 ## What's inside
 
 - Pi Roam, from its official installer
-- build-essential, git and the OpenSSH client
+- build-essential, git, ripgrep and the OpenSSH client
 - Homebrew, GitHub CLI (`gh`), Node.js, npm and Bun
 - Chromium, with its sandbox working, so agents can use a browser without `--no-sandbox`
 - passwordless `sudo` for the `pi` user, so agents can install packages

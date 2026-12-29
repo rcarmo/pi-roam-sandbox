@@ -2,7 +2,7 @@ FROM debian:bookworm-slim
 
 RUN apt-get update \
  && apt-get install -y --no-install-recommends \
-      build-essential ca-certificates curl file git openssh-client openssl procps sudo unzip xz-utils \
+      build-essential ca-certificates curl file git openssh-client openssl procps ripgrep sudo unzip xz-utils \
  && rm -rf /var/lib/apt/lists/* \
  && useradd -m -u 1000 -s /bin/bash pi \
  && echo 'pi ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/pi \
